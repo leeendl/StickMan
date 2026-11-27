@@ -23,45 +23,58 @@ void drawCircle(GLfloat x, GLfloat y, GLfloat r, float num_segments)
     glEnd();
 }
 
-// @todo move this to a class, maybe even allow multiple stickmen(?)
-bool gZuoyidong;
-bool gYouyidong;
-bool gShangyidong;
-GLfloat gXdong;
-GLfloat gYdong;
+class Stickman {
+public:
+    void zuoyidong() { mX-=.01f; }
+    void youyidong() { mX+=.01f; }
+    GLfloat x() { return mX; }
+    GLfloat y() { return mY; }
+    GLfloat height(bool to_arm = false) { 
+        return (to_arm) ? mHeight/2.5f : mHeight; 
+    }
 
-void draw()
+    bool mShangyidong = false;
+
+    void Clear() {
+        mShangyidong = false;
+    }
+private:
+    GLfloat mX;
+    GLfloat mY;
+    GLfloat mHeight = 0.3f; // measured spine
+};
+
+void draw_Stickman(Stickman *ctx)
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    if (gZuoyidong) gXdong-=.01f;
-    if (gYouyidong) gXdong+=.01f;
-
     glPushMatrix();// donghua magic !!!
-        glTranslatef(gXdong, (gShangyidong) ? 0.4f : 0.f, 0.f);
+        glTranslatef(ctx->x(), (ctx->mShangyidong) ? 0.4f : ctx->y(), 0.f);
 
         drawCircle(0.f, .1f, .1f, 32.0f);
         glBegin(GL_LINES);
-            // neck/spine
+            // spine
             glVertex2f(0.f, 0.f);
-            glVertex2f(0.f, -0.3f);
+            glVertex2f(0.f, -ctx->height());
 
             // left arm
-            glVertex2f(0.f, -0.1f);
-            glVertex2f(-0.18f, -0.14f);
+            glVertex2f(0.f, -ctx->height(true));
+            glVertex2f(-0.18f, -ctx->height(true)-.06f);
             // right arm
-            glVertex2f(0.f, -0.1f);
-            glVertex2f(0.18f, -0.14f);
+            glVertex2f(0.f, -ctx->height(true));
+            glVertex2f(0.18f, -ctx->height(true)-.06f);
 
             // left leg
-            glVertex2f(0.f, -0.3f);
-            glVertex2f(-0.18f, -0.5f);
+            glVertex2f(0.f, -ctx->height());
+            glVertex2f(-0.14f, -ctx->height()-.2f);
             // right leg
-            glVertex2f(0.f, -0.3f);
-            glVertex2f(0.18f, -0.5f);
+            glVertex2f(0.f, -ctx->height());
+            glVertex2f(0.14f, -ctx->height()-.2f);
         glEnd();
 
     glPopMatrix();
+
+    ctx->Clear();
 }
 
 
@@ -81,30 +94,21 @@ int main()
 
     SDL_StopTextInput(); // so it's like a game (wasd) not SDL assuming were texting lol
     SDL_Event Event;
+    Stickman sMan;
     bool bQuit;
     while (!bQuit) {
         while (SDL_PollEvent(&Event)) {
             if (Event.type == SDL_QUIT)
                 bQuit = true;
-        
-            const Uint8 *keys = SDL_GetKeyboardState(nullptr);
-            if (keys)
-            {
-                bool zuo = keys[SDL_SCANCODE_A];
-                bool you = keys[SDL_SCANCODE_D];
-                bool shang = keys[SDL_SCANCODE_W];
-                if (zuo) 
-                    if (!gZuoyidong) gZuoyidong=true;
-                if (you) 
-                    if (!gYouyidong) gYouyidong=true;
-                if (shang) 
-                    if (!gShangyidong) gShangyidong=true;
+            if (Event.type == SDL_KEYDOWN) {
+                if (Event.key.keysym.sym == SDLK_a) 
+                    sMan.zuoyidong();
+                if (Event.key.keysym.sym == SDLK_d) 
+                    sMan.youyidong();
+                if (Event.key.keysym.sym == SDLK_w) 
+                    sMan.mShangyidong = true;
             }
-            draw();
-            // once these have a class, we can just deconstruct it. (right now it'll just be ugly)
-            gZuoyidong=false;
-            gYouyidong=false;
-            gShangyidong=false;
+            draw_Stickman(&sMan);
 
             SDL_GL_SwapWindow(window);
         }
