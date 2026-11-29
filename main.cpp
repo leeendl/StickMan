@@ -6,75 +6,84 @@
 #ifndef PI //c
     #define PI 3.1415927f
 #endif
-int gWindowWidth = 800;
-int gWindowHeight = 600;
 
-void drawCircle(GLfloat x, GLfloat y, GLfloat r, float num_segments)
+void 画圆(GLfloat x, GLfloat y, GLfloat r, float 分段数)
 {
+    const float com = 2.f * PI / 分段数;
     glBegin(GL_LINE_LOOP);
-        for (float i = 0.f; i < num_segments; ++i)
+        /* 三角函数 */
+        for (float i = 0.f; i < 分段数; ++i)
         {
-            float theta = 2.f * PI * i / num_segments;
-            GLfloat segx = r * cosf(theta);
-            GLfloat segy = r * sinf(theta);
+            float theta = com * i;
+            GLfloat cos = r * cosf(theta);
+            GLfloat sin = r * sinf(theta);
 
-            glVertex2f(segx + x, segy + y);
+            glVertex2f(cos + x, sin + y);
         }
     glEnd();
 }
 
-class Stickman {
+class 火柴人 {
 public:
-    void zuoyidong() { mX-=.01f; }
-    void youyidong() { mX+=.01f; }
-    GLfloat x() { return mX; }
-    GLfloat y() { return mY; }
-    GLfloat height(bool to_arm = false) { 
-        return (to_arm) ? mHeight/2.5f : mHeight; 
+    void 左移动() { 本x-=.01f, 在动=1; }
+    void 右移动() { 本x+=.01f, 在动=1; }
+    GLfloat x() { return 本x; }
+    GLfloat y() { return 本y; }
+    GLfloat 高度(bool 到手臂 = 0) { 
+        return (到手臂) ? mHeight/2.5f : mHeight; 
     }
 
-    bool mShangyidong = false;
+    bool 在动{};
+    bool 上移动{};
 
     void Clear() {
-        mShangyidong = false;
+        上移动 = 0;
+        在动 = 0;
     }
 private:
-    GLfloat mX;
-    GLfloat mY;
-    GLfloat mHeight = 0.3f; // measured spine
+    GLfloat 本x{};
+    GLfloat 本y{};
+    GLfloat mHeight{.3f};
 };
 
-void draw_Stickman(Stickman *ctx)
+void 画火柴人(火柴人 *人)
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    glPushMatrix();// donghua magic !!!
-        glTranslatef(ctx->x(), (ctx->mShangyidong) ? 0.4f : ctx->y(), 0.f);
+    glPushMatrix();// 动画戏法
+        glTranslatef(人->x(), (人->上移动) ? .4f : 人->y(), .0f);
 
-        drawCircle(0.f, .1f, .1f, 32.0f);
+        画圆(.0f, .1f, .1f, 32.f);
         glBegin(GL_LINES);
-            // spine
-            glVertex2f(0.f, 0.f);
-            glVertex2f(0.f, -ctx->height());
+            // 骨
+            glVertex2f(.0f, .0f);
+            glVertex2f(.0f, -人->高度());
 
-            // left arm
-            glVertex2f(0.f, -ctx->height(true));
-            glVertex2f(-0.18f, -ctx->height(true)-.06f);
-            // right arm
-            glVertex2f(0.f, -ctx->height(true));
-            glVertex2f(0.18f, -ctx->height(true)-.06f);
+            // 手臂
+            glVertex2f(.0f, -人->高度(1));
+            glVertex2f(-.1f, -人->高度(1)-.06f);
+            glVertex2f(.0f, -人->高度(1));
+            glVertex2f(.1f, -人->高度(1)-.06f);
 
-            // left leg
-            glVertex2f(0.f, -ctx->height());
-            glVertex2f(-0.14f, -ctx->height()-.2f);
-            // right leg
-            glVertex2f(0.f, -ctx->height());
-            glVertex2f(0.14f, -ctx->height()-.2f);
         glEnd();
+        /* 腿的动画 */
+        glPushMatrix();
+            float 丁丁 = .08f;
+            if (人->上移动) glScalef(2.f, 1.f, 1.f);
+            if (人->在动) 丁丁 += .03f;
 
+            glBegin(GL_LINES);
+                glVertex2f(0.f, -人->高度());
+                glVertex2f(-丁丁, -人->高度()-.2f);
+            glEnd();
+            glBegin(GL_LINES);
+                glVertex2f(0.f, -人->高度());
+                glVertex2f(丁丁, -人->高度()-.2f);
+            glEnd();
+        glPopMatrix();
     glPopMatrix();
 
-    ctx->Clear();
+    人->Clear();
 }
 
 
@@ -82,33 +91,37 @@ int main()
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return EXIT_FAILURE;
 
-    SDL_Window *window = SDL_CreateWindow("Stick Man", 
+    SDL_Window *window = SDL_CreateWindow("hcr", 
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 
-        gWindowWidth, gWindowHeight, 
+        800, 600, 
         SDL_WINDOW_OPENGL);
     if (!window) return EXIT_FAILURE;
 
-    [[maybe_unused]] auto ctx = SDL_GL_CreateContext(window); // just to get rid of that unused warning t-t
+    [[maybe_unused]] auto ctx = SDL_GL_CreateContext(window);
 
     if (glewInit() != GLEW_OK) return EXIT_FAILURE;
 
-    SDL_StopTextInput(); // so it's like a game (wasd) not SDL assuming were texting lol
+    SDL_StopTextInput();
     SDL_Event Event;
-    Stickman sMan;
+    火柴人 人;
     bool bQuit;
     while (!bQuit) {
-        while (SDL_PollEvent(&Event)) {
-            if (Event.type == SDL_QUIT)
-                bQuit = true;
-            if (Event.type == SDL_KEYDOWN) {
-                if (Event.key.keysym.sym == SDLK_a) 
-                    sMan.zuoyidong();
-                if (Event.key.keysym.sym == SDLK_d) 
-                    sMan.youyidong();
-                if (Event.key.keysym.sym == SDLK_w) 
-                    sMan.mShangyidong = true;
+        if (SDL_WaitEventTimeout(&Event, 10)) {
+            switch (Event.type) {
+                case SDL_QUIT: bQuit=1;
+                    break;
+                case SDL_KEYDOWN: 
+                    switch (Event.key.keysym.sym) {
+                        case SDLK_a: 人.左移动();
+                            break;
+                        case SDLK_d: 人.右移动();
+                            break;
+                        case SDLK_w: 人.上移动=1;
+                            break;
+                    }
+                break;
             }
-            draw_Stickman(&sMan);
+            画火柴人(&人);
 
             SDL_GL_SwapWindow(window);
         }

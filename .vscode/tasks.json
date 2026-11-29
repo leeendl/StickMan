@@ -10,11 +10,10 @@
 				"-g",
 				"${file}",
 				"-o",
-				"${fileDirname}\\${fileBasenameNoExtension}.exe",
+				"${fileDirname}\\Stickman.exe",
 				"-lSDL2",
 				"-lglew32",
-				"-lopengl32",
-				"-lglu32",
+				"-lopengl32"
 			],
 			"options": {
 				"cwd": "C:/msys64/ucrt64/bin"
